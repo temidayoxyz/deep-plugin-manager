@@ -96,4 +96,10 @@ describe('route status mapping', () => {
     assert.equal(result.status, 400)
     assert.equal(result.payload.error?.kind, 'bad-request')
   })
+
+  it('rejects unparsable JSON as a bad request, not an internal error', async () => {
+    const result = await invoke(stubApi(), 'POST', `${ROUTE_PREFIX}/install`, '{not json')
+    assert.equal(result.status, 400)
+    assert.equal(result.payload.error?.kind, 'bad-request')
+  })
 })

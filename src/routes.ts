@@ -139,7 +139,12 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   }
   const raw = Buffer.concat(chunks).toString('utf8')
   if (raw.trim() === '') throw new ManagerError('bad-request', 'A JSON body is required.', 400)
-  const parsed: unknown = JSON.parse(raw)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new ManagerError('bad-request', 'Request body is not valid JSON.', 400)
+  }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new ManagerError('bad-request', 'The request body must be a JSON object.', 400)
   }
