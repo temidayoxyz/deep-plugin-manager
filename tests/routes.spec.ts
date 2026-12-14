@@ -102,4 +102,10 @@ describe('route status mapping', () => {
     assert.equal(result.status, 400)
     assert.equal(result.payload.error?.kind, 'bad-request')
   })
+
+  it('registers the management routes behind authentication', async () => {
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8')
+    assert.match(source, /auth:\s*'required'/, 'management routes must require auth')
+  })
 })

@@ -16,6 +16,8 @@ export interface WebServerHost {
     register(route: {
       kind: 'exact' | 'prefix'
       path: string
+      /** Admission policy; mirrors the host `WebAuthPolicy`. */
+      auth?: 'anonymous' | 'required' | 'deny'
       handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
     }): () => void
   }

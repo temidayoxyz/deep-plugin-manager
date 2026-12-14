@@ -46,6 +46,9 @@ export function apply(ctx: ClientContextLike, config?: Config): void {
       () => scope.webServer.register({
         kind: 'prefix',
         path: ROUTE_PREFIX,
+        // These routes install and remove code; they must never be reachable
+        // without the same authentication as the rest of the UI.
+        auth: 'required',
         handler: (req, res) => { void handleRequest(req, res, api) },
       }),
       'deep-plugin-manager: management routes',
