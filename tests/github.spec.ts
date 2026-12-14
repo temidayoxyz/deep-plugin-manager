@@ -1,7 +1,7 @@
 /** Tests for GitHub reference parsing, spec building, and version comparison. */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isNewerVersion, parseRepoRef, repoFromSpec, specFor } from '../src/github.ts'
+import { branchHead, isNewerVersion, latestRelease, parseRepoRef, repoFromSpec, specFor } from '../src/github.ts'
 import { InvalidRefError } from '../src/errors.ts'
 
 describe('parseRepoRef', () => {
@@ -100,6 +100,49 @@ describe('repoFromSpec', () => {
   it('returns undefined for non-github specs', () => {
     assert.equal(repoFromSpec('^1.2.3'), undefined)
     assert.equal(repoFromSpec('file:D:/somewhere'), undefined)
+  })
+})
+
+describe('redirect target validation', () => {
+  const originalFetch = globalThis.fetch
+
+  const stubFetch = (finalUrl: string): void => {
+    globalThis.fetch = (async () => ({
+      status: 200,
+      ok: true,
+      url: finalUrl,
+      json: async () => ({ tag_name: 'v1.0.0', name: 'One', html_url: '', published_at: '', sha: 'abc123' }),
+    })) as unknown as typeof fetch
+  }
+
+  const restore = (): void => {
+    globalThis.fetch = originalFetch
+  }
+
+  it('accepts a same-host redirect (renamed repository)', async () => {
+    stubFetch('https://api.github.com/repos/new-owner/deep-contrast/releases/latest')
+    try {
+      const release = await latestRelease({ owner: 'temidayoxyz', repo: 'deep-contrast' })
+      assert.equal(release?.tag, 'v1.0.0')
+    } finally {
+      restore()
+    }
+  })
+
+  it('refuses a redirect chain that leaves the GitHub hosts', async () => {
+    stubFetch('https://evil.example.com/collect')
+    try {
+      await assert.rejects(
+        () => latestRelease({ owner: 'temidayoxyz', repo: 'deep-contrast' }),
+        /non-GitHub host/,
+      )
+      await assert.rejects(
+        () => branchHead({ owner: 'temidayoxyz', repo: 'deep-contrast' }),
+        /non-GitHub host/,
+      )
+    } finally {
+      restore()
+    }
   })
 })
 

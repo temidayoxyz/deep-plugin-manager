@@ -192,6 +192,17 @@ function assertAllowedUrl(url: string): void {
 }
 
 /**
+ * Validate where a fetch ended up. Redirects stay allowed (renamed
+ * repositories answer 301 within api.github.com), but a chain that leaves
+ * the GitHub hosts is refused before its body is trusted.
+ * @param response - the completed fetch response.
+ * @throws {GitHubError} when the final URL is not an allowed https GitHub host.
+ */
+function assertFinalUrl(response: Response): void {
+  if (response.url !== '') assertAllowedUrl(response.url)
+}
+
+/**
  * Fetch the repository's latest published release.
  * @param ref - repository reference (the ref field is ignored here).
  * @returns release info, or `null` when the repository has no releases.
@@ -212,6 +223,7 @@ export async function latestRelease(ref: RepoRef): Promise<ReleaseInfo | null> {
   } catch (error) {
     throw new GitHubError(`GitHub request failed: ${String(error)}`, String(error))
   }
+  assertFinalUrl(response)
   if (response.status === 404) return null
   if (response.status === 403 || response.status === 429) {
     throw new GitHubError(
@@ -281,6 +293,7 @@ export async function branchHead(ref: RepoRef): Promise<HeadInfo | null> {
   } catch (error) {
     throw new GitHubError(`GitHub request failed: ${String(error)}`, String(error))
   }
+  assertFinalUrl(response)
   if (response.status === 404) return null
   if (response.status === 403 || response.status === 429) {
     throw new GitHubError(
@@ -330,6 +343,7 @@ export async function repoMetadata(ref: RepoRef): Promise<{ description?: string
   } catch (error) {
     throw new GitHubError(`GitHub request failed: ${String(error)}`, String(error))
   }
+  assertFinalUrl(response)
   if (response.status === 404) return null
   if (response.status === 403 || response.status === 429) {
     throw new GitHubError(
