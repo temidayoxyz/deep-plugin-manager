@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Deep Plugin Manager",
+    "description": "Install, enable, disable, update, and uninstall GitHub-hosted DeepSeek Harness plugins from the Settings UI — with validated installs, rollback on bad packages, and no parallel registry.",
+    "detail": "docs/DETAIL.md"
+  }
+}

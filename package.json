@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Deep Plugin Manager — install, enable, disable, update, and uninstall GitHub-hosted DeepSeek Harness plugins from the Settings UI",
   "license": "MIT",
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -16,6 +19,8 @@
     "lib/client",
     "cordis.patch.yml",
     "icon.svg",
+    "locale/en.json",
+    "docs/DETAIL.md",
     "README.md",
     "LICENSE"
   ],
