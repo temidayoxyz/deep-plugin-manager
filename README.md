@@ -47,15 +47,14 @@ That one declaration is the whole contract. A plugin repository needs no special
 
 ## Install
 
-Inside any DeepSeek Harness checkout:
+In the Harness web UI, open **Plugins → Add plugin** and install this
+repository (or a local clone of it), then start (or restart) the web UI and
+open **Settings → Plugin Manager**.
 
-```sh
-pnpm dsh plugin --profile web add github:temidayoxyz/deep-plugin-manager
-```
-
-> pnpm ≥ 10 may block the package's build script on first install. Add the key it prints under `allowBuilds` in the profile's `pnpm-workspace.yaml`, then re-run the command.
-
-Then start (or restart) the web UI and open **Settings → Plugin Manager**.
+> pnpm ≥ 10 may block the package's build script on first install. If that
+> happens, add the key pnpm prints under `allowBuilds` in the profile's
+> `pnpm-workspace.yaml`, then install again — the manager surfaces the pnpm
+> output in the error detail when this occurs.
 
 ## Managing plugins
 
@@ -112,7 +111,14 @@ temidayoxyz/deep-contrast#v1.2.0
 github:temidayoxyz/deep-contrast
 https://github.com/temidayoxyz/deep-contrast
 https://github.com/temidayoxyz/deep-contrast/tree/v1.2.0
+https://github.com/temidayoxyz/deep-contrast/releases
+https://github.com/temidayoxyz/deep-contrast/blob/main/package.json
+https://github.com/temidayoxyz/deep-contrast/commit/0123456789abcdef0123456789abcdef01234567
 ```
+
+Page URLs map to references as you'd expect: `/releases` installs the
+default branch, `/blob/<ref>/…` pins that ref, and `/commit/<sha>` pins the
+exact commit.
 
 Unpinned installs track the repository's default branch; `#tag` installs pin to that tag. Public repositories need no authentication — if `GITHUB_TOKEN` is present in the environment, the manager uses it for release checks and higher rate limits.
 
@@ -136,7 +142,8 @@ By default the manager uses the pnpm the Harness itself bundles, which is by con
 - **No destroyed state.** Uninstall detaches the bundle entry first; if package removal fails, the entry is restored. Update failures leave the previous installation untouched.
 - **No core access.** `@deepseek-ai/*` packages and the manager itself are refused everywhere. The one deliberate exception is the self-update path, which exists as its own route and can only ever target the manager.
 - **No shell injection.** Every spawned argument is validated against a safe charset; repository references that contain anything unusual are rejected at parse time.
-- **No surprise network.** Server requests go only to `api.github.com`, `github.com`, and `codeload.github.com` over https.
+- **No surprise network.** Server requests go only to `api.github.com`, `github.com`, and `codeload.github.com` over https — including after redirects: a lookup whose redirect chain leaves those hosts is refused before its body is trusted.
+- **Authenticated routes.** The management API under `/deep-plugin-manager` is registered with `auth: 'required'`, the same gate as the rest of the UI; these routes install and remove code and are never reachable anonymously.
 - **Atomic manifest writes.** The profile manifest is written temp-file-then-rename.
 
 ## How it works
