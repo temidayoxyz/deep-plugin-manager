@@ -131,9 +131,8 @@ export function PluginManagerSection({ t }: PluginManagerSectionProps) {
     setConfirming(null)
     await run(`uninstall:${name}` as Busy, async () => {
       await uninstallPlugin(name)
-      return t('list.empty')
+      return t('uninstall.done', { name })
     })
-    setBanner(null)
   }, [confirming, run, t])
 
   /** Run one check and store its verdict; a failure stores 'error'. */
@@ -236,6 +235,7 @@ export function PluginManagerSection({ t }: PluginManagerSectionProps) {
               <button
                 type='button'
                 className='dpm-detail-toggle'
+                aria-expanded={showDetail}
                 onClick={() => { setShowDetail((visible) => !visible) }}
               >
                 {t('error.detail')}
