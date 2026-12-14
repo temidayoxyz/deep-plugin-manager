@@ -86,6 +86,21 @@ export function parseRepoRef(input: string): RepoRef {
       ref ??= segments.slice(treeAt + 1).join('/')
       segments = segments.slice(0, treeAt)
     }
+    // Pasted GitHub page URLs carry the repository behind a subpath. Accept
+    // the shapes users actually copy: /releases (no pin), /blob/<ref>/…
+    // (files live on a ref), and /commit/<sha> (an exact pin).
+    const subpath = segments[2]
+    if (subpath === 'releases' || subpath === 'tags') {
+      segments = segments.slice(0, 2)
+    } else if (subpath === 'blob' && segments[3] !== undefined) {
+      // /blob/<ref>/<path…>: the ref is the first segment after blob; the
+      // rest is the file path, not part of the pin.
+      ref ??= segments[3]
+      segments = segments.slice(0, 2)
+    } else if (subpath === 'commit' && segments[3] !== undefined) {
+      ref ??= segments[3]
+      segments = segments.slice(0, 2)
+    }
   } else {
     segments = rest.split('/')
   }

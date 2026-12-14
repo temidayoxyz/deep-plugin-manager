@@ -32,6 +32,21 @@ describe('parseRepoRef', () => {
     )
   })
 
+  it('parses repository page URLs users actually paste', () => {
+    assert.deepEqual(
+      parseRepoRef('https://github.com/temidayoxyz/deep-contrast/releases'),
+      { owner: 'temidayoxyz', repo: 'deep-contrast' },
+    )
+    assert.deepEqual(
+      parseRepoRef('https://github.com/temidayoxyz/deep-contrast/blob/main/package.json'),
+      { owner: 'temidayoxyz', repo: 'deep-contrast', ref: 'main' },
+    )
+    assert.deepEqual(
+      parseRepoRef('https://github.com/temidayoxyz/deep-contrast/commit/0123456789abcdef0123456789abcdef01234567'),
+      { owner: 'temidayoxyz', repo: 'deep-contrast', ref: '0123456789abcdef0123456789abcdef01234567' },
+    )
+  })
+
   it('rejects empty input', () => {
     assert.throws(() => parseRepoRef(''), InvalidRefError)
   })
