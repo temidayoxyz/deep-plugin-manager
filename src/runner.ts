@@ -61,10 +61,15 @@ function findBundledPnpm(): string | undefined {
   // A differently-installed harness keeps the same layout under another name.
   const programs = process.env.LOCALAPPDATA === undefined ? undefined : join(process.env.LOCALAPPDATA, 'Programs')
   if (programs !== undefined && existsSync(programs)) {
-    for (const entry of readdirSync(programs, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !entry.name.includes('DeepSeek')) continue
-      const candidate = join(programs, entry.name, 'resources', 'runtime', 'pnpm', 'bin', 'pnpm.cjs')
-      if (existsSync(candidate)) return candidate
+    try {
+      for (const entry of readdirSync(programs, { withFileTypes: true })) {
+        if (!entry.isDirectory() || !entry.name.includes('DeepSeek')) continue
+        const candidate = join(programs, entry.name, 'resources', 'runtime', 'pnpm', 'bin', 'pnpm.cjs')
+        if (existsSync(candidate)) return candidate
+      }
+    } catch {
+      // An unreadable Programs directory must not take the manager down with
+      // it: PATH pnpm remains as the fallback below.
     }
   }
   return undefined
