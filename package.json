@@ -1,6 +1,6 @@
 {
   "name": "dsh-deep-plugin-manager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Deep Plugin Manager — install, enable, disable, update, and uninstall GitHub-hosted DeepSeek Harness plugins from the Settings UI",
   "license": "MIT",
   "engines": {
