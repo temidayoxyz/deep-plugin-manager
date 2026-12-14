@@ -296,30 +296,50 @@ export function createPluginManager(options: PluginManagerOptions): {
     writeFileSync(metaCachePath, serialized)
   }
 
+  // Serialize cache read-modify-write cycles. list() enriches entries in
+  // parallel; without this, concurrent cycles overwrite each other (last
+  // writer wins) and the losing entries refetch on every subsequent list.
+  let metaWriteChain: Promise<void> = Promise.resolve()
+  const enqueueMetaWrite = (task: () => void): Promise<void> => {
+    metaWriteChain = metaWriteChain.then(task, task)
+    return metaWriteChain
+  }
+
   /**
    * Remember one plugin's source repository and GitHub About text. Failures
    * are ignored: the cache is display enrichment, never lifecycle state.
    */
   const rememberMetadata = async (name: string, repo: RepoRef): Promise<void> => {
+    let meta: Awaited<ReturnType<typeof metadataLookup>>
     try {
-      const meta = await metadataLookup(repo)
-      const cache = readMetaCache()
-      const previous = cache[name] ?? {}
-      cache[name] = {
-        repo: [repo.owner, repo.repo].join('/'),
-        ...(meta?.description === undefined ? previous : { description: meta.description }),
-      }
-      writeMetaCache(cache)
+      meta = await metadataLookup(repo)
     } catch {
       // Rate limits and network failures degrade to the manifest description.
+      return
     }
+    // The fetch ran unlocked; only the cache merge is serialized.
+    await enqueueMetaWrite(() => {
+      try {
+        const cache = readMetaCache()
+        const previous = cache[name] ?? {}
+        cache[name] = {
+          repo: [repo.owner, repo.repo].join('/'),
+          ...(meta?.description === undefined ? previous : { description: meta.description }),
+        }
+        writeMetaCache(cache)
+      } catch {
+        // Writing disposable enrichment state must never fail the operation.
+      }
+    })
   }
 
   return {
     async list(): Promise<ManagedEntry[]> {
+      // Read the patch layer once per list, not once per entry.
+      const mountedNames = readPatchMountedNames(profileDir)
       const entries: ManagedEntry[] = listPlugins(profileDir).map((entry) => ({
         ...entry,
-        patchMounted: isPatchMounted(profileDir, entry.name),
+        patchMounted: mountedNames.some((mounted) => mountsPackage(mounted, entry.name)),
       }))
       const cache = readMetaCache()
       await Promise.allSettled(entries.map(async (entry) => {
