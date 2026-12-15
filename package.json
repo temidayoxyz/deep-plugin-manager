@@ -12,7 +12,8 @@
     ".": "./lib/index.js",
     "./client": "./lib/client/index.js",
     "./package.json": "./package.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib/index.js",
