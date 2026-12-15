@@ -49,6 +49,13 @@ export interface PluginEntry {
   enabled: boolean
   /** Package description, when the plugin declares one. */
   description?: string
+  /**
+   * Human display title from the package's bundle locale meta
+   * (`locale/en.json` → `meta.title`), when it declares one. Link-installed
+   * bundles get their pretty name from here; GitHub-sourced entries may
+   * still be overridden with the repository slug by the lifecycle layer.
+   */
+  displayName?: string
   /** Repository URL from the plugin's own manifest, when declared. */
   repository?: string
   /** Author field from the plugin's own manifest, when declared. */
@@ -187,6 +194,19 @@ export function writeManifest(profileDir: string, manifest: ProfileManifest): vo
   renameSync(temp, path)
 }
 
+/** Bundle locale meta title (`locale/en.json` → `meta.title`), when declared. */
+function localeMetaTitle(manifestPath: string): string | undefined {
+  try {
+    const parsed = JSON.parse(readFileSync(join(dirname(manifestPath), 'locale', 'en.json'), 'utf8')) as {
+      meta?: { title?: unknown }
+    }
+    const title = parsed?.meta?.title
+    return typeof title === 'string' && title.trim() !== '' ? title : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * List the profile's installed plugins, derived entirely from the profile
  * manifest plus each installed package's own manifest.
@@ -222,6 +242,7 @@ export function listPlugins(profileDir: string): PluginEntry[] {
         spec,
         enabled: bundles.has(name),
         description: typeof installed.description === 'string' ? installed.description : undefined,
+        displayName: localeMetaTitle(manifestPath),
         author: typeof installed.author === 'string' ? installed.author : undefined,
         repository: typeof installed.repository === 'object' && installed.repository !== null
           && typeof (installed.repository as { url?: unknown }).url === 'string'

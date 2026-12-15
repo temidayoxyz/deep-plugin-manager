@@ -30,7 +30,7 @@ describe('package manifest', () => {
     assert.equal(meta.detail, 'docs/DETAIL.md')
     assert.ok(existsSync(new URL('../docs/DETAIL.md', import.meta.url)))
     const files = pkg.files as string[]
-    assert.ok(files.includes('locale/en.json'))
+    assert.ok(files.includes('locale/*.json'))
     assert.ok(files.includes('docs/DETAIL.md'))
     assert.ok(files.includes('LICENSE'))
     assert.ok(existsSync(new URL('../LICENSE', import.meta.url)))
